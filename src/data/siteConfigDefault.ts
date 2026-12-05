@@ -38,6 +38,8 @@ export interface SiteBranchHub {
 export interface SiteConfig {
   brandName: string;
   tagline: string;
+  logoUrl: string;
+  showLogoText: boolean;
   accentColor: string;
   showIntroAnimation: boolean;
   whatsappNumber: string;
@@ -152,6 +154,8 @@ export const STUDIO_IMAGE_OPTIONS: Array<{ label: string; url: string }> = [
 export const DEFAULT_SITE_CONFIG: SiteConfig = {
   brandName: 'ROYAL DRIVE',
   tagline: 'YOUR JOURNEY. OUR PRIORITY.',
+  logoUrl: '',
+  showLogoText: true,
   accentColor: '#C6A15B',
   showIntroAnimation: true,
   whatsappNumber: '923001117692',

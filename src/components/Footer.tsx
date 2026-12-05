@@ -26,6 +26,8 @@ export const Footer: React.FC<FooterProps> = ({
             <RoyalLogo
               size="md"
               brandName={siteConfig.brandName}
+              logoUrl={siteConfig.logoUrl}
+              showLogoText={siteConfig.showLogoText}
               accentColor={siteConfig.accentColor}
             />
             <p

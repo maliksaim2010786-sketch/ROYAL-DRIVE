@@ -5,6 +5,7 @@ import { RoyalLogo } from './RoyalLogo.tsx';
 interface CinematicIntroProps {
   brandName?: string;
   tagline?: string;
+  logoUrl?: string;
   accentColor?: string;
   onComplete: () => void;
 }
@@ -12,6 +13,7 @@ interface CinematicIntroProps {
 export const CinematicIntro: React.FC<CinematicIntroProps> = ({
   brandName = 'ROYAL DRIVE',
   tagline = 'YOUR JOURNEY. OUR PRIORITY.',
+  logoUrl = '',
   accentColor = '#C6A15B',
   onComplete,
 }) => {
@@ -73,7 +75,13 @@ export const CinematicIntro: React.FC<CinematicIntroProps> = ({
               transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
               className="mb-7"
             >
-              <RoyalLogo size="lg" showWordmark={false} accentColor={accentColor} />
+              <RoyalLogo
+                size="lg"
+                showWordmark={false}
+                logoUrl={logoUrl}
+                brandName={brandName}
+                accentColor={accentColor}
+              />
             </motion.div>
 
             <div className="overflow-hidden py-1">

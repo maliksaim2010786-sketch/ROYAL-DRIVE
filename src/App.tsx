@@ -226,6 +226,7 @@ export default function App() {
         <CinematicIntro
           brandName={siteConfig.brandName}
           tagline={siteConfig.tagline}
+          logoUrl={siteConfig.logoUrl}
           accentColor={siteConfig.accentColor}
           onComplete={handleIntroComplete}
         />

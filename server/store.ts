@@ -904,16 +904,28 @@ export function rotateAdminPasscode(newPasscode: string): { ok: boolean; error?:
   return { ok: true };
 }
 
+const SAFE_RASTER_DATA_URL_RE =
+  /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i;
+
 export function isSafeMediaUrl(url: string): boolean {
   const trimmed = url.trim();
   if (!trimmed) return false;
   if (trimmed.startsWith('/src/assets/') || trimmed.startsWith('/assets/')) return true;
+  if (SAFE_RASTER_DATA_URL_RE.test(trimmed) && trimmed.length <= 2_500_000) {
+    return true;
+  }
   try {
     const parsed = new URL(trimmed);
     return parsed.protocol === 'https:' || parsed.protocol === 'http:';
   } catch {
     return false;
   }
+}
+
+export function isSafeLogoUrl(url: string): boolean {
+  const trimmed = url.trim();
+  if (trimmed === '') return true;
+  return isSafeMediaUrl(trimmed);
 }
 
 export function getSiteConfig(): SiteConfig {

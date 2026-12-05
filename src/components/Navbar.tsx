@@ -78,6 +78,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             <RoyalLogo
               size="md"
               brandName={siteConfig.brandName}
+              logoUrl={siteConfig.logoUrl}
+              showLogoText={siteConfig.showLogoText}
               accentColor={siteConfig.accentColor}
             />
           </button>

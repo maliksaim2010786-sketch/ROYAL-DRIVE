@@ -15,11 +15,13 @@ import {
   Save,
   Search,
   Trash2,
+  Upload,
   Wrench,
   X,
 } from 'lucide-react';
 import { STUDIO_IMAGE_OPTIONS, type SiteConfig } from '../data/siteConfigDefault.ts';
 import { formatDisplayDate, formatMoney } from '../lib/format.ts';
+import { RoyalLogo } from './RoyalLogo.tsx';
 import type {
   Booking,
   BookingStatus,
@@ -57,7 +59,51 @@ interface ImagePickerFieldProps {
   onChange: (val: string) => void;
 }
 
+async function readResizedImageFile(
+  file: File,
+  maxDimension: number,
+  preferPng: boolean
+): Promise<string> {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('Could not decode image file.'));
+      el.src = objectUrl;
+    });
+    const scale = Math.min(1, maxDimension / Math.max(img.width, img.height, 1));
+    const width = Math.max(1, Math.round(img.width * scale));
+    const height = Math.max(1, Math.round(img.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas unavailable.');
+    ctx.drawImage(img, 0, 0, width, height);
+    const usePng = preferPng || file.type === 'image/png' || file.type === 'image/webp';
+    return canvas.toDataURL(usePng ? 'image/png' : 'image/jpeg', usePng ? undefined : 0.88);
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
 const ImagePickerField: React.FC<ImagePickerFieldProps> = ({ label, value, onChange }) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const dataUrl = await readResizedImageFile(file, 1440, false);
+      onChange(dataUrl);
+    } catch {
+      // Ignore invalid image files
+    }
+  };
+
+  const isPreset = STUDIO_IMAGE_OPTIONS.some((o) => o.url === value);
+  const displayValue = value.startsWith('data:image/') ? '' : value;
+
   return (
     <div className="space-y-1.5">
       <span className="block text-[11px] uppercase tracking-wider text-[#A7A7A7]">{label}</span>
@@ -69,29 +115,47 @@ const ImagePickerField: React.FC<ImagePickerFieldProps> = ({ label, value, onCha
           className="w-16 h-12 rounded-lg object-cover border border-white/15 bg-[#090B0E] shrink-0"
         />
         <div className="flex-1 space-y-1.5 min-w-0">
-          <select
-            value={STUDIO_IMAGE_OPTIONS.some((o) => o.url === value) ? value : '__custom__'}
-            onChange={(e) => {
-              if (e.target.value !== '__custom__') {
-                onChange(e.target.value);
-              }
-            }}
-            className="w-full h-9 px-2.5 rounded-lg bg-[#090B0E] border border-white/12 text-xs text-white focus:border-[#C6A15B] focus:outline-none"
-          >
-            {STUDIO_IMAGE_OPTIONS.map((opt) => (
-              <option key={opt.url} value={opt.url}>
-                {opt.label}
-              </option>
-            ))}
-            {!STUDIO_IMAGE_OPTIONS.some((o) => o.url === value) && (
-              <option value="__custom__">Custom Image URL</option>
-            )}
-          </select>
+          <div className="flex items-center gap-2">
+            <select
+              value={isPreset ? value : '__custom__'}
+              onChange={(e) => {
+                if (e.target.value !== '__custom__') {
+                  onChange(e.target.value);
+                }
+              }}
+              className="flex-1 min-w-0 h-9 px-2.5 rounded-lg bg-[#090B0E] border border-white/12 text-xs text-white focus:border-[#C6A15B] focus:outline-none"
+            >
+              {STUDIO_IMAGE_OPTIONS.map((opt) => (
+                <option key={opt.url} value={opt.url}>
+                  {opt.label}
+                </option>
+              ))}
+              {!isPreset && (
+                <option value="__custom__">
+                  {value.startsWith('data:image/') ? 'Uploaded Custom Photo' : 'Custom Image URL'}
+                </option>
+              )}
+            </select>
+            <label className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-white/15 bg-[#090B0E] hover:border-[#C6A15B] text-[11px] font-medium text-white cursor-pointer shrink-0">
+              <Upload className="w-3.5 h-3.5 text-[#C6A15B]" />
+              <span>Upload</span>
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={handleFileChange}
+                className="hidden"
+              />
+            </label>
+          </div>
           <input
             type="text"
-            value={value}
+            value={displayValue}
             onChange={(e) => onChange(e.target.value)}
-            placeholder="Or paste https:// image URL..."
+            placeholder={
+              value.startsWith('data:image/')
+                ? 'Using uploaded image (paste https:// URL to replace)'
+                : 'Or paste https:// image URL...'
+            }
             className="w-full h-8 px-2.5 rounded-lg bg-[#090B0E] border border-white/10 text-[11px] text-[#A7A7A7] focus:text-white focus:border-[#C6A15B] focus:outline-none"
           />
         </div>
@@ -629,10 +693,107 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
             {/* 1. Brand & Contact */}
             {studioTab === 'brand' && (
-              <div className="p-6 rounded-2xl bg-[#171A20] border border-white/10 space-y-5">
+              <div className="p-6 rounded-2xl bg-[#171A20] border border-white/10 space-y-6">
                 <h2 className="font-display text-2xl text-white">
-                  Brand Identity, Theme &amp; Contact Desk
+                  Website Logo, Brand Identity &amp; Contact Desk
                 </h2>
+
+                {/* Website Logo Studio */}
+                <div className="p-5 rounded-xl bg-[#090B0E] border border-white/10 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                      <p className="text-xs uppercase tracking-[0.18em] text-[#C6A15B]">
+                        Website Logo
+                      </p>
+                      <p className="text-xs text-[#A7A7A7] mt-0.5">
+                        Upload your own PNG/JPG/WebP logo or paste an image URL. Appears in the
+                        navbar, footer, and opening intro.
+                      </p>
+                    </div>
+                    <div className="px-4 py-2.5 rounded-lg bg-[#171A20] border border-white/10">
+                      <RoyalLogo
+                        size="md"
+                        brandName={siteDraft.brandName}
+                        logoUrl={siteDraft.logoUrl}
+                        showLogoText={siteDraft.showLogoText}
+                        accentColor={siteDraft.accentColor}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+                    <div className="md:col-span-6">
+                      <input
+                        type="text"
+                        value={
+                          siteDraft.logoUrl.startsWith('data:image/') ? '' : siteDraft.logoUrl
+                        }
+                        onChange={(e) =>
+                          setSiteDraft((p) => (p ? { ...p, logoUrl: e.target.value } : p))
+                        }
+                        placeholder={
+                          siteDraft.logoUrl.startsWith('data:image/')
+                            ? 'Using uploaded logo file (paste https:// URL to replace)'
+                            : 'Paste https:// logo image URL (leave empty for Royal Crest)'
+                        }
+                        className="w-full h-10 px-3 rounded-lg bg-[#171A20] border border-white/12 text-xs text-white focus:border-[#C6A15B] focus:outline-none"
+                      />
+                    </div>
+
+                    <div className="md:col-span-6 flex flex-wrap items-center gap-2.5">
+                      <label className="inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-[#C6A15B] hover:bg-[#DEC084] text-[#090B0E] text-xs font-bold uppercase tracking-wider cursor-pointer">
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>Upload Logo Image</span>
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            e.target.value = '';
+                            if (!file) return;
+                            try {
+                              const dataUrl = await readResizedImageFile(file, 560, true);
+                              setSiteDraft((p) => (p ? { ...p, logoUrl: dataUrl } : p));
+                              showToast(
+                                'Logo loaded into preview. Click "Publish Website Changes" to save live.'
+                              );
+                            } catch {
+                              setError('Could not process selected logo image.');
+                            }
+                          }}
+                          className="hidden"
+                        />
+                      </label>
+
+                      {siteDraft.logoUrl && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSiteDraft((p) => (p ? { ...p, logoUrl: '' } : p))
+                          }
+                          className="h-10 px-3.5 rounded-lg border border-white/15 text-xs text-[#A7A7A7] hover:text-white cursor-pointer"
+                        >
+                          Use Default Crest
+                        </button>
+                      )}
+
+                      <label className="inline-flex items-center gap-2 text-xs text-[#A7A7A7] ml-auto cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={siteDraft.showLogoText}
+                          onChange={(e) =>
+                            setSiteDraft((p) =>
+                              p ? { ...p, showLogoText: e.target.checked } : p
+                            )
+                          }
+                          className="accent-[#C6A15B]"
+                        />
+                        <span>Show Brand Text</span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <label className="flex flex-col gap-1.5 text-xs">
                     <span className="text-[#A7A7A7] uppercase tracking-wider">Brand Name</span>

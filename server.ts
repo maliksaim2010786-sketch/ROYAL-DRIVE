@@ -20,6 +20,7 @@ import {
   getCustomerById,
   getSiteConfig,
   hasVehicleConflict,
+  isSafeLogoUrl,
   isSafeMediaUrl,
   PAKISTAN_LOCATIONS,
   PKR_PER_USD,
@@ -120,7 +121,7 @@ function isValidEmail(email: string): boolean {
 
 async function startServer() {
   const app = express();
-  app.use(express.json({ limit: '1mb' }));
+  app.use(express.json({ limit: '3mb' }));
 
   // Public metadata & locations
   app.get('/api/meta', (_req, res) => {
@@ -498,6 +499,12 @@ async function startServer() {
 
   app.patch('/api/admin/site-config', requireAdmin, (req, res) => {
     const body = req.body as Partial<SiteConfig>;
+    if (typeof body.logoUrl === 'string' && !isSafeLogoUrl(body.logoUrl)) {
+      res.status(400).json({
+        error: 'Invalid logo image URL. Use an https:// link or upload a PNG/JPG/WebP image.',
+      });
+      return;
+    }
     const imageFields: Array<keyof SiteConfig> = [
       'heroImage',
       'experienceMainImage',
